@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Emerald — Артем & Маргарита</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-main: #071712;
+      --bg-surface: #0d241c;
+      --bg-card: #123126;
+      --bg-card-hover: #173d30;
+      --border: #1e4b3b;
+      --accent: #34d399;
+      --accent-dark: #059669;
+      --gold: #e6c786;
+      --text-main: #ecfdf5;
+      --text-muted: #93b5a6;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+
+    /* Access Denied Screen */
+    #access-denied {
+      display: none;
+      min-height: 100vh;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+    }
+    .lock-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      margin-bottom: 18px;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 23, 18, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .couple-avatars {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-badge {
+      font-size: 11px;
+      color: var(--accent);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .avatar-pair {
+      display: flex;
+    }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      border: 2px solid var(--bg-main);
+    }
+    .avatar.artem {
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+    }
+    .avatar.margo {
+      background: linear-gradient(135deg, #e6c786, #b88e3d);
+      color: #1a1508;
+      margin-left: -8px;
+    }
+    .avatar.active-ring {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    /* Demo Switcher (only outside Telegram) */
+    .demo-bar {
+      display: none;
+      margin-top: 10px;
+      padding: 6px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .demo-btns {
+      display: flex;
+      gap: 6px;
+    }
+    .demo-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .demo-btn.active {
+      background: var(--accent);
+      color: #042016;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Container */
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Segmented Sub-tabs */
+    .subtabs {
+      display: flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .subtab {
+      flex: 1;
+      text-align: center;
+      padding: 9px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .subtab.active {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Section Headers & Buttons */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0 10px;
+    }
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #031c13;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.22);
+    }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Cards & List Items */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      transition: transform 0.12s ease;
+    }
+    .item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      cursor: pointer;
+      color: #042016;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .checkbox.checked {
+      background: var(--accent);
+    }
+    .item-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .item-title.done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+    }
+    .pill {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .pill.gold {
+      color: var(--gold);
+      background: rgba(230, 199, 134, 0.12);
+      border-color: rgba(230, 199, 134, 0.25);
+    }
+    .pill.green {
+      color: var(--accent);
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+    .item-comment {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      padding: 4px 6px;
+      cursor: pointer;
+      opacity: 0.7;
+    }
+    .del-btn:hover {
+      color: var(--danger);
+      opacity: 1;
+    }
+
+    .empty-box {
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      margin-bottom: 12px;
+    }
+
+    /* Hero Cards (Budget & Dates) */
+    .hero-card {
+      background: linear-gradient(145deg, #153c2f, #0c241c);
+      border: 1px solid #26604c;
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .hero-value {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+    }
+    .hero-sub {
+      font-size: 13px;
+      color: var(--gold);
+      margin-top: 6px;
+      font-weight: 500;
+    }
+
+    /* Budget Category Bars */
+    .cat-row {
+      margin-bottom: 11px;
+    }
+    .cat-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .cat-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .cat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+    }
+
+    /* Wishlist Secret Button */
+    .wish-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 8px;
+    }
+    .reserve-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .reserve-btn.reserved {
+      background: rgba(230, 199, 134, 0.16);
+      border-color: rgba(230, 199, 134, 0.45);
+      color: var(--gold);
+    }
+    .link-btn {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(11, 31, 24, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+    }
+    .nav-item {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .nav-item .nav-icon {
+      font-size: 19px;
+    }
+    .nav-item.active {
+      color: var(--accent);
+      background: rgba(52, 211, 153, 0.09);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 14.5px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .modal-actions button {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-save {
+      background: var(--accent);
+      color: #031c13;
+      border: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #164434;
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Private Lock Screen -->
+  <div id="access-denied">
+    <div class="lock-icon">🔒</div>
+    <h2 style="margin-bottom: 8px;">Emerald</h2>
+    <p style="color: var(--text-muted); font-size: 14px; max-width: 280px; line-height: 1.5;">
+      Це приватний простір Артема та Маргарити. Доступ для інших акаунтів закрито.
+    </p>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-root" style="display: none;">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Emerald</span>
+        </div>
+        <div class="couple-avatars">
+          <span id="sync-status" class="sync-badge">Хмара активна</span>
+          <div class="avatar-pair">
+            <div id="av-artem" class="avatar artem" title="Артем">А</div>
+            <div id="av-margo" class="avatar margo" title="Маргарита">М</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shown only when testing in browser outside Telegram -->
+      <div id="demo-bar" class="demo-bar">
+        <span>Тест у браузері як:</span>
+        <div class="demo-btns">
+          <button id="btn-as-artem" class="demo-btn active" onclick="switchDemoUser('artem')">Артем</button>
+          <button id="btn-as-margo" class="demo-btn" onclick="switchDemoUser('margo')">Маргарита</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" id="main-content"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="home" onclick="setTab('home')">
+        <span class="nav-icon">🏠</span>
+        <span>Дім</span>
+      </button>
+      <button class="nav-item" data-tab="budget" onclick="setTab('budget')">
+        <span class="nav-icon">💳</span>
+        <span>Бюджет</span>
+      </button>
+      <button class="nav-item" data-tab="wishlist" onclick="setTab('wishlist')">
+        <span class="nav-icon">🎁</span>
+        <span>Вішлист</span>
+      </button>
+      <button class="nav-item" data-tab="dates" onclick="setTab('dates')">
+        <span class="nav-icon">💚</span>
+        <span>Дати</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Universal Modal -->
+  <div id="modal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet" id="modal-body"></div>
+  </div>
+
+  <script>
+    // === КОНФІГУРАЦІЯ ПРОЄКТУ EMERALD ===
+    const SUPABASE_URL = 'https://klsmxrqxufbxdlkifess.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_pNekRSCji-U0-hhsr1HRkA_zVlSpyaV';
+
+    const USERS = {
+      artem: { key: 'artem', id: '300419940', name: 'Артем', username: 'OGXIII13' },
+      margo: { key: 'margo', id: '333623958', name: 'Маргарита', username: 'mrgrtzaharova' }
+    };
+
+    let currentUser = USERS.artem;
+    let db = null;
+
+    let state = {
+      tab: 'home',
+      homeSub: 'shopping', // 'shopping' | 'tasks'
+      wishSub: 'margo',    // 'margo' | 'artem'
+      monthFilter: new Date().toISOString().slice(0, 7),
+      shopping: [],
+      tasks: [],
+      expenses: [],
+      wishlist: [],
+      dates: []
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function initSupabaseClient() {
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        global: {
+          headers: { 'x-telegram-id': String(currentUser.id) }
+        }
+      });
+    }
+
+    function detectTelegramUser() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        tg.ready();
+        tg.expand();
+        try {
+          tg.setHeaderColor('#071712');
+          tg.setBackgroundColor('#071712');
+        } catch (e) {}
+
+        const uid = String(tg.initDataUnsafe.user.id);
+        if (uid === USERS.artem.id) {
+          currentUser = USERS.artem;
+          return true;
+        } else if (uid === USERS.margo.id) {
+          currentUser = USERS.margo;
+          return true;
+        } else {
+          document.getElementById('access-denied').style.display = 'flex';
+          return false;
+        }
+      } else {
+        // Відкрито у звичайному браузері для тесту
+        document.getElementById('demo-bar').style.display = 'flex';
+        return true;
+      }
+    }
+
+    function updateAvatarHighlight() {
+      document.getElementById('av-artem').classList.toggle('active-ring', currentUser.key === 'artem');
+      document.getElementById('av-margo').classList.toggle('active-ring', currentUser.key === 'margo');
+      const btnA = document.getElementById('btn-as-artem');
+      const btnM = document.getElementById('btn-as-margo');
+      if (btnA && btnM) {
+        btnA.classList.toggle('active', currentUser.key === 'artem');
+        btnM.classList.toggle('active', currentUser.key === 'margo');
+      }
+    }
+
+    async function switchDemoUser(userKey) {
+      currentUser = USERS[userKey];
+      updateAvatarHighlight();
+      initSupabaseClient();
+      await loadAllData();
+    }
+
+    async function loadAllData() {
+      const badge = document.getElementById('sync-status');
+      badge.textContent = 'Синхронізація...';
+      try {
+        const [sRes, tRes, eRes, wRes, dRes] = await Promise.all([
+          db.from('shopping_items').select('*').order('created_at', { ascending: false }),
+          db.from('tasks').select('*').order('created_at', { ascending: false }),
+          db.from('expenses').select('*').order('spent_at', { ascending: false }),
+          db.from('wishlist_items').select('*').order('created_at', { ascending: false }),
+          db.from('important_dates').select('*').order('event_date', { ascending: true })
+        ]);
+
+        if (sRes.error) throw sRes.error;
+
+        state.shopping = sRes.data || [];
+        state.tasks = tRes.data || [];
+        state.expenses = eRes.data || [];
+        state.wishlist = wRes.data || [];
+        state.dates = dRes.data || [];
+
+        badge.textContent = '● Live';
+        render();
+      } catch (err) {
+        console.error(err);
+        badge.textContent = 'Помилка мережі';
+        showToast('Не вдалося завантажити дані з хмари');
+      }
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // === РЕНДЕР ВКЛАДОК ===
+    function render() {
+      const root = document.getElementById('main-content');
+      if (state.tab === 'home') root.innerHTML = renderHome();
+      else if (state.tab === 'budget') root.innerHTML = renderBudget();
+      else if (state.tab === 'wishlist') root.innerHTML = renderWishlist();
+      else if (state.tab === 'dates') root.innerHTML = renderDates();
+    }
+
+    // 1. ДІМ
+    function renderHome() {
+      const isShop = state.homeSub === 'shopping';
+      let html = `
+        <div class="subtabs">
+          <button class="subtab ${isShop ? 'active' : ''}" onclick="state.homeSub='shopping';render()">🛒 Покупки (${state.shopping.filter(i=>!i.done).length})</button>
+          <button class="subtab ${!isShop ? 'active' : ''}" onclick="state.homeSub='tasks';render()">✅ Справи (${state.tasks.filter(i=>!i.done).length})</button>
+        </div>
+      `;
+
+      if (isShop) {
+        html += `<button class="btn-primary" onclick="openShoppingModal()">+ Додати покупку</button>`;
+        if (!state.shopping.length) {
+          html += `<div class="empty-box">Список покупок порожній. Додайте щось смачненьке!</div>`;
+        } else {
+          const active = state.shopping.filter(i => !i.done);
+          const done = state.shopping.filter(i => i.done);
+
+          active.forEach(item => { html += renderShoppingCard(item); });
+          if (done.length) {
+            html += `
+              <div class="section-head">
+                <span class="section-title">Куплено (${done.length})</span>
+                <button class="btn-ghost" onclick="clearDoneShopping()">Очистити куплене</button>
+              </div>
+            `;
+            done.forEach(item => { html += renderShoppingCard(item); });
+          }
+        }
+      } else {
+        html += `<button class="btn-primary" onclick="openTaskModal()">+ Нова справа</button>`;
+        const once = state.tasks.filter(t => t.type !== 'recurring');
+        const rec = state.tasks.filter(t => t.type === 'recurring');
+
+        html += `<div class="section-head"><span class="section-title">Разові справи</span></div>`;
+        if (!once.length) html += `<div class="empty-box">Разових справ поки немає</div>`;
+        else once.forEach(t => { html += renderTaskCard(t); });
+
+        html += `<div class="section-head"><span class="section-title">Повторювані</span></div>`;
+        if (!rec.length) html += `<div class="empty-box">Регулярних нагадувань поки немає</div>`;
+        else rec.forEach(t => { html += renderTaskCard(t); });
+      }
+      return html;
+    }
+
+    function renderShoppingCard(item) {
+      const who = item.added_by === 'margo' ? 'Маргарита' : 'Артем';
+      return `
+        <div class="card">
+          <div class="item-row">
+            <div class="checkbox ${item.done ? 'checked' : ''}" onclick="toggleShopping('${item.id}', ${!item.done})">
+              ${item.done ? '✓' : ''}
+            </div>
+            <div class="item-body">
+              <div class="item-title ${item.done ? 'done' : ''}">${escapeHtml(item.title)}</div>
+              ${item.comment ? `<div class="item-comment">💬 ${escapeHtml(item.comment)}</div>` : ''}
+              <div class="item-meta">
+                ${item.qty ? `<span class="pill green">${escapeHtml(item.qty)}</span>` : ''}
+                <span class="pill">${escapeHtml(item.category || 'Продукти')}</span>
+                <span class="pill">від: ${who}</span>
+              </div>
+            </div>
+            <button class="del-btn" onclick="deleteRow('shopping_items','${item.id}')">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskCard(t) {
+      const assignMap = { artem: 'Артем', margo: 'Маргарита', both: 'Разом 💚' };
+      return `
+        <div class="card">
+          <div class="item-row">
+            <div class="checkbox ${t.done ? 'checked' : ''}" onclick="toggleTask('${t.id}', ${!t.done})">
+              ${t.done ? '✓' : ''}
+            </div>
+            <div class="item-body">
+              <div class="item-title ${t.done ? 'done' : ''}">${escapeHtml(t.title)}</div>
+              <div class="item-meta">
+                ${t.type === 'recurring' ? `<span class="pill gold">🔁 ${escapeHtml(t.schedule || 'Регулярно')}</span>` : ''}
+                <span class="pill">${assignMap[t.assignee] || 'Разом'}</span>
+              </div>
+            </div>
+            <button class="del-btn" onclick="deleteRow('tasks','${t.id}')">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. БЮДЖЕТ
+    function renderBudget() {
+      const monthItems = state.expenses.filter(e => (e.spent_at || '').startsWith(state.monthFilter));
+      const total = monthItems.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+
+      const byCat = {};
+      monthItems.forEach(e => {
+        const c = e.category || 'Інше';
+        byCat[c] = (byCat[c] || 0) + Number(e.amount || 0);
+      });
+      const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      let html = `
+        <div class="hero-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="hero-label">Спільні витрати за місяць</span>
+            <input type="month" value="${state.monthFilter}" onchange="state.monthFilter=this.value;render()"
+              style="background:var(--bg-main);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:4px 8px;font-size:12px;" />
+          </div>
+          <div class="hero-value">${total.toLocaleString('uk-UA')} ₴</div>
+          <div class="hero-sub">Записів у цьому місяці: ${monthItems.length}</div>
+        </div>
+
+        <button class="btn-primary" onclick="openExpenseModal()">+ Додати витрату</button>
+      `;
+
+      if (catEntries.length) {
+        html += `<div class="card"><div class="section-title" style="margin-bottom:12px;">По категоріях</div>`;
+        catEntries.forEach(([cat, sum]) => {
+          const pct = total > 0 ? Math.round((sum / total) * 100) : 0;
+          html += `
+            <div class="cat-row">
+              <div class="cat-head">
+                <span>${escapeHtml(cat)}</span>
+                <span><strong>${sum.toLocaleString('uk-UA')} ₴</strong> (${pct}%)</span>
+              </div>
+              <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      html += `<div class="section-head"><span class="section-title">Історія витрат</span></div>`;
+      if (!monthItems.length) {
+        html += `<div class="empty-box">За вибраний місяць витрат ще немає</div>`;
+      } else {
+        monthItems.forEach(e => {
+          const payer = e.paid_by === 'margo' ? 'Маргарита' : 'Артем';
+          html += `
+            <div class="card">
+              <div class="item-row" style="align-items:center;">
+                <div class="item-body">
+                  <div class="item-title">${escapeHtml(e.title)}</div>
+                  <div class="item-meta">
+                    <span class="pill">${escapeHtml(e.category)}</span>
+                    <span class="pill">${payer}</span>
+                    <span class="pill">${escapeHtml(e.spent_at)}</span>
+                  </div>
+                </div>
+                <div style="font-weight:800;font-size:15.5px;color:var(--gold);white-space:nowrap;">
+                  ${Number(e.amount).toLocaleString('uk-UA')} ₴
+                </div>
+                <button class="del-btn" onclick="deleteRow('expenses','${e.id}')">✕</button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      return html;
+    }
+
+    // 3. ВІШЛИСТ (З ТАЄМНИМ БРОНЮВАННЯМ)
+    function renderWishlist() {
+      const viewingOwner = state.wishSub; // 'margo' або 'artem'
+      const isMyOwnList = viewingOwner === currentUser.key;
+      const items = state.wishlist.filter(w => w.owner === viewingOwner);
+
+      let html = `
+        <div class="subtabs">
+          <button class="subtab ${viewingOwner === 'margo' ? 'active' : ''}" onclick="state.wishSub='margo';render()">
+            ✨ Маргарита
+          </button>
+          <button class="subtab ${viewingOwner === 'artem' ? 'active' : ''}" onclick="state.wishSub='artem';render()">
+            ⚡ Артем
+          </button>
+        </div>
+      `;
+
+      if (isMyOwnList) {
+        html += `<button class="btn-primary" onclick="openWishModal()">+ Додати у мій вішлист</button>`;
+      } else {
+        const partnerName = viewingOwner === 'margo' ? 'Маргарити' : 'Артема';
+        html += `
+          <div class="card" style="background:rgba(230,199,134,0.08);border-color:rgba(230,199,134,0.28);margin-bottom:14px;font-size:12.5px;color:var(--gold);">
+            🤫 Ти переглядаєш список ${partnerName}. Якщо натиснеш «Таємно забронювати», партнер цього не побачить.
+          </div>
+        `;
+      }
+
+      if (!items.length) {
+        html += `<div class="empty-box">У цьому вішлисті поки що порожньо</div>`;
+      } else {
+        const prioMap = { high: '🔥 Дуже хочу', medium: '💚 Бажано', low: '🌿 Колись' };
+        items.forEach(w => {
+          const isReserved = Boolean(w.reserved_by);
+          html += `
+            <div class="card">
+              <div class="item-row">
+                <div class="item-body">
+                  <div class="item-title">${escapeHtml(w.title)}</div>
+                  <div class="item-meta">
+                    ${w.price ? `<span class="pill gold">${escapeHtml(w.price)} ₴</span>` : ''}
+                    <span class="pill">${prioMap[w.priority] || '💚 Бажано'}</span>
+                  </div>
+                </div>
+                ${isMyOwnList ? `<button class="del-btn" onclick="deleteRow('wishlist_items','${w.id}')">✕</button>` : ''}
+              </div>
+              <div class="wish-actions">
+                <div>
+                  ${w.link ? `<a class="link-btn" href="${escapeHtml(w.link)}" target="_blank" rel="noopener">🔗 Відкрити посилання</a>` : `<span style="font-size:12px;color:var(--text-muted);">Без посилання</span>`}
+                </div>
+                ${!isMyOwnList ? `
+                  <button class="reserve-btn ${isReserved ? 'reserved' : ''}" onclick="toggleReserveWish('${w.id}', ${isReserved})">
+                    ${isReserved ? '🔒 Заброньовано тобою' : '🎁 Таємно забронювати'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        });
+      }
+      return html;
+    }
+
+    // 4. ВАЖЛИВІ ДАТИ
+    function renderDates() {
+      const startRow = state.dates.find(d => d.is_relationship_start);
+      const otherDates = state.dates.filter(d => !d.is_relationship_start);
+
+      let daysTogether = 0;
+      let breakdownText = 'Вкажіть вашу дату початку стосунків';
+      if (startRow && startRow.event_date) {
+        const start = new Date(startRow.event_date + 'T00:00:00');
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        daysTogether = Math.max(0, Math.floor((today - start) / 86400000));
+
+        let years = today.getFullYear() - start.getFullYear();
+        let months = today.getMonth() - start.getMonth();
+        let days = today.getDate() - start.getDate();
+        if (days < 0) {
+          months--;
+          const prevMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+          days += prevMonth;
+        }
+        if (months < 0) {
+          years--;
+          months += 12;
+        }
+        const parts = [];
+        if (years > 0) parts.push(`${years} р.`);
+        if (months > 0) parts.push(`${months} міс.`);
+        parts.push(`${days} дн.`);
+        breakdownText = `${parts.join(' ')} (з ${startRow.event_date})`;
+      }
+
+      let html = `
+        <div class="hero-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div class="hero-label">Ми разом уже</div>
+              <div class="hero-value">${daysTogether} днів 💚</div>
+              <div class="hero-sub">${escapeHtml(breakdownText)}</div>
+            </div>
+            <button class="btn-ghost" onclick="openStartDateModal('${startRow ? startRow.id : ''}', '${startRow ? startRow.event_date : '2024-05-15'}')">
+              ✎ Змінити
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="openEventModal()">+ Додати важливу дату</button>
+        <div class="section-head"><span class="section-title">Найближчі події</span></div>
+      `;
+
+      if (!otherDates.length) {
+        html += `<div class="empty-box">Додайте річниці, дні народження чи пам'ятні дати</div>`;
+      } else {
+        const enriched = otherDates.map(ev => {
+          const daysLeft = calcDaysUntil(ev.event_date, ev.recurring_yearly);
+          return { ...ev, daysLeft };
+        }).sort((a, b) => a.daysLeft - b.daysLeft);
+
+        enriched.forEach(ev => {
+          const badge = ev.daysLeft === 0 ? '🎉 Сьогодні!' : (ev.daysLeft < 0 ? `${Math.abs(ev.daysLeft)} дн. тому` : `Через ${ev.daysLeft} дн.`);
+          html += `
+            <div class="card">
+              <div class="item-row" style="align-items:center;">
+                <div class="item-body">
+                  <div class="item-title">${escapeHtml(ev.title)}</div>
+                  <div class="item-meta">
+                    <span class="pill">${escapeHtml(ev.event_date)}</span>
+                    ${ev.recurring_yearly ? `<span class="pill">Щороку</span>` : ''}
+                  </div>
+                </div>
+                <span class="pill ${ev.daysLeft === 0 ? 'gold' : 'green'}" style="font-weight:700;">${badge}</span>
+                <button class="del-btn" onclick="deleteRow('important_dates','${ev.id}')">✕</button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      return html;
+    }
+
+    function calcDaysUntil(dateStr, recurring) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = dateStr.split('-').map(Number);
+      let target = new Date(recurring ? today.getFullYear() : y, m - 1, d);
+      if (recurring && target < today) {
+        target = new Date(today.getFullYear() + 1, m - 1, d);
+      }
+      return Math.round((target - today) / 86400000);
+    }
+
+    // === ДІЇ З БАЗОЮ ДАНИХ SUPABASE ===
+    async function toggleShopping(id, done) {
+      await db.from('shopping_items').update({ done }).eq('id', id);
+      await loadAllData();
+    }
+
+    async function clearDoneShopping() {
+      await db.from('shopping_items').delete().eq('done', true);
+      showToast('Куплені товари очищено');
+      await loadAllData();
+    }
+
+    async function toggleTask(id, done) {
+      await db.from('tasks').update({ done }).eq('id', id);
+      await loadAllData();
+    }
+
+    async function toggleReserveWish(id, currentlyReserved) {
+      const reserved_by = currentlyReserved ? null : currentUser.key;
+      await db.from('wishlist_items').update({ reserved_by }).eq('id', id);
+      showToast(currentlyReserved ? 'Бронювання знято' : '🤫 Подарунок таємно заброньовано!');
+      await loadAllData();
+    }
+
+    async function deleteRow(table, id) {
+      await db.from(table).delete().eq('id', id);
+      await loadAllData();
+    }
+
+    // === МОДАЛЬНІ ВІКНА ===
+    function openModal(html) {
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    function openShoppingModal() {
+      openModal(`
+        <div class="modal-title">Нова покупка</div>
+        <div class="field">
+          <label>Що купити *</label>
+          <input id="f-title" placeholder="Напр. Авокадо, молоко..." autofocus />
+        </div>
+        <div class="field">
+          <label>Кількість</label>
+          <input id="f-qty" placeholder="Напр. 2 шт / 1 л" />
+        </div>
+        <div class="field">
+          <label>Коментар</label>
+          <input id="f-comment" placeholder="Напр. Безлактозне, по акції" />
+        </div>
+        <div class="field">
+          <label>Категорія</label>
+          <select id="f-cat">
+            <option value="Продукти">Продукти</option>
+            <option value="Побут">Побут</option>
+            <option value="Аптека / Догляд">Аптека / Догляд</option>
+            <option value="Інше">Інше</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveShopping()">Додати</button>
+        </div>
+      `);
+    }
+
+    async function saveShopping() {
+      const title = document.getElementById('f-title').value.trim();
+      if (!title) return showToast('Введіть назву покупки');
+      const qty = document.getElementById('f-qty').value.trim();
+      const comment = document.getElementById('f-comment').value.trim();
+      const category = document.getElementById('f-cat').value;
+      closeModal();
+      await db.from('shopping_items').insert({ title, qty, comment, category, added_by: currentUser.key });
+      await loadAllData();
+    }
+
+    function openTaskModal() {
+      openModal(`
+        <div class="modal-title">Нова справа</div>
+        <div class="field">
+          <label>Назва справи *</label>
+          <input id="t-title" placeholder="Напр. Оплата комуналки" />
+        </div>
+        <div class="field">
+          <label>Тип</label>
+          <select id="t-type" onchange="document.getElementById('t-sched-wrap').style.display = this.value==='recurring' ? 'block' : 'none'">
+            <option value="once">Разова справа</option>
+            <option value="recurring">Повторювана</option>
+          </select>
+        </div>
+        <div class="field" id="t-sched-wrap" style="display:none;">
+          <label>Коли повторюється</label>
+          <input id="t-sched" placeholder="Напр. Щосуботи / 10 числа щомісяця" />
+        </div>
+        <div class="field">
+          <label>Хто виконує</label>
+          <select id="t-assign">
+            <option value="both">Разом 💚</option>
+            <option value="artem">Артем</option>
+            <option value="margo">Маргарита</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveTask()">Зберегти</button>
+        </div>
+      `);
+    }
+
+    async function saveTask() {
+      const title = document.getElementById('t-title').value.trim();
+      if (!title) return showToast('Введіть назву справи');
+      const type = document.getElementById('t-type').value;
+      const schedule = document.getElementById('t-sched').value.trim();
+      const assignee = document.getElementById('t-assign').value;
+      closeModal();
+      await db.from('tasks').insert({ title, type, schedule, assignee });
+      await loadAllData();
+    }
+
+    function openExpenseModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <div class="modal-title">Нова витрата</div>
+        <div class="field">
+          <label>На що витратили *</label>
+          <input id="e-title" placeholder="Напр. Закупка в Сільпо" />
+        </div>
+        <div class="field">
+          <label>Сума (₴) *</label>
+          <input id="e-amount" type="number" inputmode="decimal" placeholder="850" />
+        </div>
+        <div class="field">
+          <label>Категорія</label>
+          <select id="e-cat">
+            <option value="Продукти">Продукти</option>
+            <option value="Дім та комуналка">Дім та комуналка</option>
+            <option value="Кафе та дозвілля">Кафе та дозвілля</option>
+            <option value="Подорожі та авто">Подорожі та авто</option>
+            <option value="Подарунки">Подарунки</option>
+            <option value="Інше">Інше</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Дата</label>
+          <input id="e-date" type="date" value="${today}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveExpense()">Додати</button>
+        </div>
+      `);
+    }
+
+    async function saveExpense() {
+      const title = document.getElementById('e-title').value.trim();
+      const amount = parseFloat(document.getElementById('e-amount').value);
+      if (!title || isNaN(amount) || amount <= 0) return showToast('Вкажіть назву та коректну суму');
+      const category = document.getElementById('e-cat').value;
+      const spent_at = document.getElementById('e-date').value;
+      closeModal();
+      await db.from('expenses').insert({ title, amount, category, spent_at, paid_by: currentUser.key });
+      await loadAllData();
+    }
+
+    function openWishModal() {
+      openModal(`
+        <div class="modal-title">Нове бажання у мій вішлист</div>
+        <div class="field">
+          <label>Назва подарунка *</label>
+          <input id="w-title" placeholder="Напр. Навушники / Парфуми" />
+        </div>
+        <div class="field">
+          <label>Орієнтовна ціна (₴)</label>
+          <input id="w-price" placeholder="Напр. 2500" />
+        </div>
+        <div class="field">
+          <label>Посилання на магазин</label>
+          <input id="w-link" type="url" placeholder="https://..." />
+        </div>
+        <div class="field">
+          <label>Пріоритет</label>
+          <select id="w-prio">
+            <option value="high">🔥 Дуже хочу</option>
+            <option value="medium" selected>💚 Бажано</option>
+            <option value="low">🌿 Колись</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveWish()">Додати</button>
+        </div>
+      `);
+    }
+
+    async function saveWish() {
+      const title = document.getElementById('w-title').value.trim();
+      if (!title) return showToast('Введіть назву бажання');
+      const price = document.getElementById('w-price').value.trim();
+      const link = document.getElementById('w-link').value.trim();
+      const priority = document.getElementById('w-prio').value;
+      closeModal();
+      await db.from('wishlist_items').insert({
+        owner: currentUser.key,
+        title,
+        price,
+        link,
+        priority
+      });
+      await loadAllData();
+    }
+
+    function openStartDateModal(existingId, currentVal) {
+      openModal(`
+        <div class="modal-title">Дата початку ваших стосунків</div>
+        <div class="field">
+          <label>Оберіть дату</label>
+          <input id="sd-date" type="date" value="${currentVal}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveStartDate('${existingId}')">Зберегти</button>
+        </div>
+      `);
+    }
+
+    async function saveStartDate(existingId) {
+      const event_date = document.getElementById('sd-date').value;
+      if (!event_date) return;
+      closeModal();
+      if (existingId) {
+        await db.from('important_dates').update({ event_date }).eq('id', existingId);
+      } else {
+        await db.from('important_dates').insert({
+          title: 'Початок нашої історії',
+          event_date,
+          is_relationship_start: true,
+          recurring_yearly: true
+        });
+      }
+      showToast('Головну дату оновлено 💚');
+      await loadAllData();
+    }
+
+    function openEventModal() {
+      openModal(`
+        <div class="modal-title">Нова важлива дата</div>
+        <div class="field">
+          <label>Назва події *</label>
+          <input id="ev-title" placeholder="Напр. День народження Ріти" />
+        </div>
+        <div class="field">
+          <label>Дата *</label>
+          <input id="ev-date" type="date" />
+        </div>
+        <div class="field">
+          <label>Повторення</label>
+          <select id="ev-rec">
+            <option value="true">Щороку (річниця / ДН)</option>
+            <option value="false">Одноразова подія</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
+          <button class="btn-save" onclick="saveEvent()">Додати</button>
+        </div>
+      `);
+    }
+
+    async function saveEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const event_date = document.getElementById('ev-date').value;
+      if (!title || !event_date) return showToast('Вкажіть назву та дату');
+      const recurring_yearly = document.getElementById('ev-rec').value === 'true';
+      closeModal();
+      await db.from('important_dates').insert({
+        title,
+        event_date,
+        is_relationship_start: false,
+        recurring_yearly
+      });
+      await loadAllData();
+    }
+
+    // === СТАРТ ДОДАТКА ===
+    (async function boot() {
+      const allowed = detectTelegramUser();
+      if (!allowed) return;
+      document.getElementById('app-root').style.display = 'block';
+      updateAvatarHighlight();
+      initSupabaseClient();
+      await loadAllData();
+    })();
+  </script>
+</body>
+</html>
