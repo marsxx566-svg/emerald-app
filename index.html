@@ -315,18 +315,32 @@
       color: var(--text-muted);
       margin-top: 5px;
     }
-    .del-btn {
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .edit-btn, .del-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 16px;
+      font-size: 15px;
       padding: 4px 6px;
       cursor: pointer;
-      opacity: 0.7;
+      opacity: 0.75;
+      border-radius: 6px;
+    }
+    .edit-btn:hover {
+      color: var(--accent);
+      opacity: 1;
+      background: rgba(52, 211, 153, 0.1);
     }
     .del-btn:hover {
       color: var(--danger);
       opacity: 1;
+      background: rgba(248, 113, 113, 0.1);
     }
 
     .empty-box {
@@ -819,7 +833,10 @@
                 <span class="pill">від: ${who}</span>
               </div>
             </div>
-            <button class="del-btn" onclick="deleteRow('shopping_items','${item.id}')">✕</button>
+            <div class="row-actions">
+              <button class="edit-btn" title="Редагувати" onclick="openShoppingModal('${item.id}')">✎</button>
+              <button class="del-btn" title="Видалити" onclick="deleteRow('shopping_items','${item.id}')">✕</button>
+            </div>
           </div>
         </div>
       `;
@@ -840,7 +857,10 @@
                 <span class="pill">${assignMap[t.assignee] || 'Разом'}</span>
               </div>
             </div>
-            <button class="del-btn" onclick="deleteRow('tasks','${t.id}')">✕</button>
+            <div class="row-actions">
+              <button class="edit-btn" title="Редагувати" onclick="openTaskModal('${t.id}')">✎</button>
+              <button class="del-btn" title="Видалити" onclick="deleteRow('tasks','${t.id}')">✕</button>
+            </div>
           </div>
         </div>
       `;
@@ -909,7 +929,10 @@
                 <div style="font-weight:800;font-size:15.5px;color:var(--gold);white-space:nowrap;">
                   ${Number(e.amount).toLocaleString('uk-UA')} ₴
                 </div>
-                <button class="del-btn" onclick="deleteRow('expenses','${e.id}')">✕</button>
+                <div class="row-actions">
+                  <button class="edit-btn" title="Редагувати" onclick="openExpenseModal('${e.id}')">✎</button>
+                  <button class="del-btn" title="Видалити" onclick="deleteRow('expenses','${e.id}')">✕</button>
+                </div>
               </div>
             </div>
           `;
@@ -918,7 +941,7 @@
       return html;
     }
 
-    // 3. ВІШЛИСТ (З ТАЄМНИМ БРОНЮВАННЯМ)
+    // 3. ВІШЛИСТ (З ТАЄМНИМ БРОНЮВАННЯМ ТА РЕДАГУВАННЯМ)
     function renderWishlist() {
       const viewingOwner = state.wishSub; // 'margo' або 'artem'
       const isMyOwnList = viewingOwner === currentUser.key;
@@ -962,7 +985,12 @@
                     <span class="pill">${prioMap[w.priority] || '💚 Бажано'}</span>
                   </div>
                 </div>
-                ${isMyOwnList ? `<button class="del-btn" onclick="deleteRow('wishlist_items','${w.id}')">✕</button>` : ''}
+                ${isMyOwnList ? `
+                  <div class="row-actions">
+                    <button class="edit-btn" title="Редагувати" onclick="openWishModal('${w.id}')">✎</button>
+                    <button class="del-btn" title="Видалити" onclick="deleteRow('wishlist_items','${w.id}')">✕</button>
+                  </div>
+                ` : ''}
               </div>
               <div class="wish-actions">
                 <div>
@@ -1052,7 +1080,10 @@
                   </div>
                 </div>
                 <span class="pill ${ev.daysLeft === 0 ? 'gold' : 'green'}" style="font-weight:700;">${badge}</span>
-                <button class="del-btn" onclick="deleteRow('important_dates','${ev.id}')">✕</button>
+                <div class="row-actions">
+                  <button class="edit-btn" title="Редагувати" onclick="openEventModal('${ev.id}')">✎</button>
+                  <button class="del-btn" title="Видалити" onclick="deleteRow('important_dates','${ev.id}')">✕</button>
+                </div>
               </div>
             </div>
           `;
@@ -1101,7 +1132,7 @@
       await loadAllData();
     }
 
-    // === МОДАЛЬНІ ВІКНА ===
+    // === МОДАЛЬНІ ВІКНА (ДОДАВАННЯ ТА РЕДАГУВАННЯ) ===
     function openModal(html) {
       document.getElementById('modal-body').innerHTML = html;
       document.getElementById('modal').classList.add('open');
@@ -1110,184 +1141,221 @@
       document.getElementById('modal').classList.remove('open');
     }
 
-    function openShoppingModal() {
+    // Покупки: створення + редагування
+    function openShoppingModal(editId = '') {
+      const existing = editId ? state.shopping.find(x => x.id === editId) : null;
+      const cat = existing ? (existing.category || 'Продукти') : 'Продукти';
+      const cats = ['Продукти', 'Побут', 'Аптека / Догляд', 'Інше'];
+
       openModal(`
-        <div class="modal-title">Нова покупка</div>
+        <div class="modal-title">${existing ? 'Редагувати покупку' : 'Нова покупка'}</div>
         <div class="field">
           <label>Що купити *</label>
-          <input id="f-title" placeholder="Напр. Авокадо, молоко..." autofocus />
+          <input id="f-title" value="${existing ? escapeHtml(existing.title) : ''}" placeholder="Напр. Авокадо, молоко..." autofocus />
         </div>
         <div class="field">
           <label>Кількість</label>
-          <input id="f-qty" placeholder="Напр. 2 шт / 1 л" />
+          <input id="f-qty" value="${existing ? escapeHtml(existing.qty) : ''}" placeholder="Напр. 2 шт / 1 л" />
         </div>
         <div class="field">
           <label>Коментар</label>
-          <input id="f-comment" placeholder="Напр. Безлактозне, по акції" />
+          <input id="f-comment" value="${existing ? escapeHtml(existing.comment) : ''}" placeholder="Напр. Безлактозне, по акції" />
         </div>
         <div class="field">
           <label>Категорія</label>
           <select id="f-cat">
-            <option value="Продукти">Продукти</option>
-            <option value="Побут">Побут</option>
-            <option value="Аптека / Догляд">Аптека / Догляд</option>
-            <option value="Інше">Інше</option>
+            ${cats.map(c => `<option value="${c}" ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}
           </select>
         </div>
         <div class="modal-actions">
           <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
-          <button class="btn-save" onclick="saveShopping()">Додати</button>
+          <button class="btn-save" onclick="saveShopping('${editId}')">${existing ? 'Зберегти' : 'Додати'}</button>
         </div>
       `);
     }
 
-    async function saveShopping() {
+    async function saveShopping(editId = '') {
       const title = document.getElementById('f-title').value.trim();
       if (!title) return showToast('Введіть назву покупки');
       const qty = document.getElementById('f-qty').value.trim();
       const comment = document.getElementById('f-comment').value.trim();
       const category = document.getElementById('f-cat').value;
       closeModal();
-      await db.from('shopping_items').insert({ title, qty, comment, category, added_by: currentUser.key });
+
+      if (editId) {
+        await db.from('shopping_items').update({ title, qty, comment, category }).eq('id', editId);
+        showToast('Покупку оновлено ✓');
+      } else {
+        await db.from('shopping_items').insert({ title, qty, comment, category, added_by: currentUser.key });
+      }
       await loadAllData();
     }
 
-    function openTaskModal() {
+    // Справи: створення + редагування
+    function openTaskModal(editId = '') {
+      const existing = editId ? state.tasks.find(x => x.id === editId) : null;
+      const type = existing ? (existing.type || 'once') : 'once';
+      const assignee = existing ? (existing.assignee || 'both') : 'both';
+
       openModal(`
-        <div class="modal-title">Нова справа</div>
+        <div class="modal-title">${existing ? 'Редагувати справу' : 'Нова справа'}</div>
         <div class="field">
           <label>Назва справи *</label>
-          <input id="t-title" placeholder="Напр. Оплата комуналки" />
+          <input id="t-title" value="${existing ? escapeHtml(existing.title) : ''}" placeholder="Напр. Оплата комуналки" />
         </div>
         <div class="field">
           <label>Тип</label>
           <select id="t-type" onchange="document.getElementById('t-sched-wrap').style.display = this.value==='recurring' ? 'block' : 'none'">
-            <option value="once">Разова справа</option>
-            <option value="recurring">Повторювана</option>
+            <option value="once" ${type === 'once' ? 'selected' : ''}>Разова справа</option>
+            <option value="recurring" ${type === 'recurring' ? 'selected' : ''}>Повторювана</option>
           </select>
         </div>
-        <div class="field" id="t-sched-wrap" style="display:none;">
+        <div class="field" id="t-sched-wrap" style="display:${type === 'recurring' ? 'block' : 'none'};">
           <label>Коли повторюється</label>
-          <input id="t-sched" placeholder="Напр. Щосуботи / 10 числа щомісяця" />
+          <input id="t-sched" value="${existing ? escapeHtml(existing.schedule) : ''}" placeholder="Напр. Щосуботи / 10 числа щомісяця" />
         </div>
         <div class="field">
           <label>Хто виконує</label>
           <select id="t-assign">
-            <option value="both">Разом 💚</option>
-            <option value="artem">Артем</option>
-            <option value="margo">Маргарита</option>
+            <option value="both" ${assignee === 'both' ? 'selected' : ''}>Разом 💚</option>
+            <option value="artem" ${assignee === 'artem' ? 'selected' : ''}>Артем</option>
+            <option value="margo" ${assignee === 'margo' ? 'selected' : ''}>Маргарита</option>
           </select>
         </div>
         <div class="modal-actions">
           <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
-          <button class="btn-save" onclick="saveTask()">Зберегти</button>
+          <button class="btn-save" onclick="saveTask('${editId}')">Зберегти</button>
         </div>
       `);
     }
 
-    async function saveTask() {
+    async function saveTask(editId = '') {
       const title = document.getElementById('t-title').value.trim();
       if (!title) return showToast('Введіть назву справи');
       const type = document.getElementById('t-type').value;
-      const schedule = document.getElementById('t-sched').value.trim();
+      const schedule = type === 'recurring' ? document.getElementById('t-sched').value.trim() : '';
       const assignee = document.getElementById('t-assign').value;
       closeModal();
-      await db.from('tasks').insert({ title, type, schedule, assignee });
+
+      if (editId) {
+        await db.from('tasks').update({ title, type, schedule, assignee }).eq('id', editId);
+        showToast('Справу оновлено ✓');
+      } else {
+        await db.from('tasks').insert({ title, type, schedule, assignee });
+      }
       await loadAllData();
     }
 
-    function openExpenseModal() {
+    // Бюджет: створення + редагування
+    function openExpenseModal(editId = '') {
+      const existing = editId ? state.expenses.find(x => x.id === editId) : null;
       const today = new Date().toISOString().slice(0, 10);
+      const cat = existing ? (existing.category || 'Продукти') : 'Продукти';
+      const cats = ['Продукти', 'Дім та комуналка', 'Кафе та дозвілля', 'Подорожі та авто', 'Подарунки', 'Інше'];
+
       openModal(`
-        <div class="modal-title">Нова витрата</div>
+        <div class="modal-title">${existing ? 'Редагувати витрату' : 'Нова витрата'}</div>
         <div class="field">
           <label>На що витратили *</label>
-          <input id="e-title" placeholder="Напр. Закупка в Сільпо" />
+          <input id="e-title" value="${existing ? escapeHtml(existing.title) : ''}" placeholder="Напр. Закупка в Сільпо" />
         </div>
         <div class="field">
           <label>Сума (₴) *</label>
-          <input id="e-amount" type="number" inputmode="decimal" placeholder="850" />
+          <input id="e-amount" type="number" step="any" inputmode="decimal" value="${existing ? Number(existing.amount) : ''}" placeholder="850" />
         </div>
         <div class="field">
           <label>Категорія</label>
           <select id="e-cat">
-            <option value="Продукти">Продукти</option>
-            <option value="Дім та комуналка">Дім та комуналка</option>
-            <option value="Кафе та дозвілля">Кафе та дозвілля</option>
-            <option value="Подорожі та авто">Подорожі та авто</option>
-            <option value="Подарунки">Подарунки</option>
-            <option value="Інше">Інше</option>
+            ${cats.map(c => `<option value="${c}" ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}
           </select>
         </div>
         <div class="field">
           <label>Дата</label>
-          <input id="e-date" type="date" value="${today}" />
+          <input id="e-date" type="date" value="${existing ? escapeHtml(existing.spent_at) : today}" />
         </div>
         <div class="modal-actions">
           <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
-          <button class="btn-save" onclick="saveExpense()">Додати</button>
+          <button class="btn-save" onclick="saveExpense('${editId}')">${existing ? 'Зберегти' : 'Додати'}</button>
         </div>
       `);
     }
 
-    async function saveExpense() {
+    async function saveExpense(editId = '') {
       const title = document.getElementById('e-title').value.trim();
       const amount = parseFloat(document.getElementById('e-amount').value);
       if (!title || isNaN(amount) || amount <= 0) return showToast('Вкажіть назву та коректну суму');
       const category = document.getElementById('e-cat').value;
       const spent_at = document.getElementById('e-date').value;
       closeModal();
-      await db.from('expenses').insert({ title, amount, category, spent_at, paid_by: currentUser.key });
+
+      if (editId) {
+        await db.from('expenses').update({ title, amount, category, spent_at }).eq('id', editId);
+        showToast('Витрату оновлено ✓');
+      } else {
+        await db.from('expenses').insert({ title, amount, category, spent_at, paid_by: currentUser.key });
+      }
       await loadAllData();
     }
 
-    function openWishModal() {
+    // Вішлист: створення + редагування (без зміни reserved_by!)
+    function openWishModal(editId = '') {
+      const existing = editId ? state.wishlist.find(x => x.id === editId) : null;
+      const prio = existing ? (existing.priority || 'medium') : 'medium';
+
       openModal(`
-        <div class="modal-title">Нове бажання у мій вішлист</div>
+        <div class="modal-title">${existing ? 'Редагувати бажання' : 'Нове бажання у мій вішлист'}</div>
         <div class="field">
           <label>Назва подарунка *</label>
-          <input id="w-title" placeholder="Напр. Навушники / Парфуми" />
+          <input id="w-title" value="${existing ? escapeHtml(existing.title) : ''}" placeholder="Напр. Навушники / Парфуми" />
         </div>
         <div class="field">
           <label>Орієнтовна ціна (₴)</label>
-          <input id="w-price" placeholder="Напр. 2500" />
+          <input id="w-price" value="${existing ? escapeHtml(existing.price) : ''}" placeholder="Напр. 2500" />
         </div>
         <div class="field">
           <label>Посилання на магазин</label>
-          <input id="w-link" type="url" placeholder="https://..." />
+          <input id="w-link" type="url" value="${existing ? escapeHtml(existing.link) : ''}" placeholder="https://..." />
         </div>
         <div class="field">
           <label>Пріоритет</label>
           <select id="w-prio">
-            <option value="high">🔥 Дуже хочу</option>
-            <option value="medium" selected>💚 Бажано</option>
-            <option value="low">🌿 Колись</option>
+            <option value="high" ${prio === 'high' ? 'selected' : ''}>🔥 Дуже хочу</option>
+            <option value="medium" ${prio === 'medium' ? 'selected' : ''}>💚 Бажано</option>
+            <option value="low" ${prio === 'low' ? 'selected' : ''}>🌿 Колись</option>
           </select>
         </div>
         <div class="modal-actions">
           <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
-          <button class="btn-save" onclick="saveWish()">Додати</button>
+          <button class="btn-save" onclick="saveWish('${editId}')">${existing ? 'Зберегти' : 'Додати'}</button>
         </div>
       `);
     }
 
-    async function saveWish() {
+    async function saveWish(editId = '') {
       const title = document.getElementById('w-title').value.trim();
       if (!title) return showToast('Введіть назву бажання');
       const price = document.getElementById('w-price').value.trim();
       const link = document.getElementById('w-link').value.trim();
       const priority = document.getElementById('w-prio').value;
       closeModal();
-      await db.from('wishlist_items').insert({
-        owner: currentUser.key,
-        title,
-        price,
-        link,
-        priority
-      });
+
+      if (editId) {
+        // Оновлюємо лише поля власника, щоб таємне бронювання партнера (reserved_by) не збилося
+        await db.from('wishlist_items').update({ title, price, link, priority }).eq('id', editId);
+        showToast('Бажання оновлено ✓');
+      } else {
+        await db.from('wishlist_items').insert({
+          owner: currentUser.key,
+          title,
+          price,
+          link,
+          priority
+        });
+      }
       await loadAllData();
     }
 
+    // Головна дата стосунків
     function openStartDateModal(existingId, currentVal) {
       openModal(`
         <div class="modal-title">Дата початку ваших стосунків</div>
@@ -1320,43 +1388,53 @@
       await loadAllData();
     }
 
-    function openEventModal() {
+    // Важливі події: створення + редагування
+    function openEventModal(editId = '') {
+      const existing = editId ? state.dates.find(x => x.id === editId) : null;
+      const rec = existing ? Boolean(existing.recurring_yearly) : true;
+
       openModal(`
-        <div class="modal-title">Нова важлива дата</div>
+        <div class="modal-title">${existing ? 'Редагувати подію' : 'Нова важлива дата'}</div>
         <div class="field">
           <label>Назва події *</label>
-          <input id="ev-title" placeholder="Напр. День народження Ріти" />
+          <input id="ev-title" value="${existing ? escapeHtml(existing.title) : ''}" placeholder="Напр. День народження Ріти" />
         </div>
         <div class="field">
           <label>Дата *</label>
-          <input id="ev-date" type="date" />
+          <input id="ev-date" type="date" value="${existing ? escapeHtml(existing.event_date) : ''}" />
         </div>
         <div class="field">
           <label>Повторення</label>
           <select id="ev-rec">
-            <option value="true">Щороку (річниця / ДН)</option>
-            <option value="false">Одноразова подія</option>
+            <option value="true" ${rec ? 'selected' : ''}>Щороку (річниця / ДН)</option>
+            <option value="false" ${!rec ? 'selected' : ''}>Одноразова подія</option>
           </select>
         </div>
         <div class="modal-actions">
           <button class="btn-cancel" onclick="closeModal()">Скасувати</button>
-          <button class="btn-save" onclick="saveEvent()">Додати</button>
+          <button class="btn-save" onclick="saveEvent('${editId}')">${existing ? 'Зберегти' : 'Додати'}</button>
         </div>
       `);
     }
 
-    async function saveEvent() {
+    async function saveEvent(editId = '') {
       const title = document.getElementById('ev-title').value.trim();
       const event_date = document.getElementById('ev-date').value;
       if (!title || !event_date) return showToast('Вкажіть назву та дату');
       const recurring_yearly = document.getElementById('ev-rec').value === 'true';
       closeModal();
-      await db.from('important_dates').insert({
-        title,
-        event_date,
-        is_relationship_start: false,
-        recurring_yearly
-      });
+
+      if (editId) {
+        await db.from('important_dates').update({ title, event_date, recurring_yearly }).eq('id', editId);
+        showToast('Подію оновлено ✓');
+      } else {
+        await db.from('important_dates').insert({
+          title,
+          event_date,
+          is_relationship_start: false,
+          recurring_yearly
+        });
+      }
       await loadAllData();
     }
 
